@@ -1,0 +1,278 @@
+<!--Saviour Uforo Akpan 3092813-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self' https: data: blob:; script-src 'self' https://unpkg.com 'unsafe-eval'; style-src 'self' https://unpkg.com 'unsafe-inline';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoLock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&family=Share+Tech&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div id="sidebar-logo">
+      <img id="sidebar-lock" src="../assets/lock.png" alt="lock" />
+      <div>
+        <div id="sidebar-title">GEOLOCK</div>
+        <div id="sidebar-sub">LOCATION. KEY. ENCRYPTED.</div>
+      </div>
+    </div>
+
+    <nav id="sidebar-nav">
+      <button class="nav-btn active" data-tab="encrypt">
+        <img src="../assets/encrypt.png" class="nav-icon-img" /> ENCRYPT
+      </button>
+      <button class="nav-btn" data-tab="decrypt">
+        <img src="../assets/decrypt.png" class="nav-icon-img" /> DECRYPT
+      </button>
+      <button class="nav-btn" data-tab="log">
+        <img src="../assets/log.png" class="nav-icon-img" /> LOGS
+      </button>
+    </nav>
+
+    <div id="sidebar-footer">
+      <div id="sys-status-label">SYSTEM STATUS</div>
+      <div id="sys-status-value"><span class="status-dot"></span>SECURE</div>
+      <div id="sidebar-version">v1.0.0</div>
+    </div>
+  </aside>
+
+  <!--  Main area  -->
+  <div id="main-area">
+
+    <!-- Top bar -->
+    <header id="top-bar">
+      
+      <nav id="top-tabs">
+        <button class="tab-btn active" data-tab="encrypt">ENCRYPT</button>
+        <button class="tab-btn" data-tab="decrypt">DECRYPT</button>
+        <button class="tab-btn" data-tab="log">LOGS</button>
+      </nav>
+      <div id="win-controls">
+        <button id="btn-minimize">&#8722;</button>
+        <button id="btn-maximize">&#9633;</button>
+        <button id="btn-close">&#10005;</button>
+      </div>
+    </header>
+
+    <!-- Content area -->
+    <div id="content-area">
+
+      <!-- ══ ENCRYPT TAB ══ -->
+      <section id="tab-encrypt" class="tab-content active">
+
+        <!-- Left panel: steps -->
+        <div class="panel-left">
+
+          <!-- Step 1 -->
+          <div class="step-block">
+            <div class="step-heading"><span class="step-num">1.</span> SELECT FILE</div>
+            <div id="encrypt-file-card" class="file-card">
+              <span class="file-card-icon">&#128196;</span>
+              <div class="file-card-info">
+                <div id="encrypt-file-name" class="file-card-name">No file selected</div>
+                <div id="encrypt-file-path" class="file-card-path"></div>
+                <button id="encrypt-select-btn" class="btn btn-outline file-card-btn">BROWSE FILE</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="step-block">
+            <div class="step-heading"><span class="step-num">2.</span> CHOOSE LOCATION <span class="step-tag">(YOUR KEY)</span></div>
+            <p class="step-desc">Search for a place or click to pin your encryption key.</p>
+            <div id="encrypt-search-section" class="hidden">
+              <div id="encrypt-search-wrapper" class="geo-search-wrapper">
+                <div class="geo-search-row">
+                  <svg class="geo-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                  </svg>
+                  <input id="encrypt-search-input" class="geo-search-input" type="text" placeholder="Search for a place  " autocomplete="off" spellcheck="false" />
+                  <button id="encrypt-search-clear" class="geo-search-clear hidden">&#10005;</button>
+                </div>
+                <ul id="encrypt-search-dropdown" class="geo-dropdown hidden"></ul>
+              </div>
+              <div id="encrypt-place-card" class="location-card hidden">
+                <span class="lc-pin">&#128205;</span>
+                <div class="lc-info">
+                  <div id="lc-name" class="lc-name"></div>
+                  <div id="lc-address" class="lc-address"></div>
+                  <div id="lc-coords" class="lc-coords"></div>
+                  <div id="lc-placeid" class="lc-placeid"></div>
+                </div>
+                <span class="lc-check">&#10003;</span>
+              </div>
+            </div>
+          </div>
+          <!-- Step 3 -->
+          <div class="step-block">
+            <div class="step-heading"><span class="step-num">3.</span> ENCRYPTION PREVIEW</div>
+            <table class="preview-table">
+              <tr><td class="pt-key">Algorithm</td><td class="pt-val">AES-256-GCM</td></tr>
+              <tr><td class="pt-key">Key Derivation</td><td class="pt-val">scrypt (N=2&#179;&#8308;, r=8, p=1)</td></tr>
+              <tr><td class="pt-key">Salt</td><td class="pt-val">32 bytes (Random)</td></tr>
+              <tr><td class="pt-key">Mode</td><td class="pt-val">GCM (Authenticated)</td></tr>
+              <tr><td class="pt-key">Status</td><td class="pt-val" id="preview-status"><span class="status-waiting">&#9679; Waiting for location...</span></td></tr>
+            </table>
+          </div>
+
+          <!-- Encrypt button -->
+          <div class="step-block">
+            <button id="encrypt-btn" class="btn btn-primary-action" disabled>
+              <span>&#128274;</span> ENCRYPT FILE
+              <span class="btn-warn">This action cannot be undone</span>
+            </button>
+            <div id="encrypt-result" class="result-banner hidden"></div>
+          </div>
+
+        </div>
+
+        <!-- Right panel: map + key info -->
+        <div class="panel-right">
+          <div class="panel-right-header">
+            <span class="panel-right-title">
+              <span class="target-icon">&#8982;</span> YOUR KEY: LOCATION
+            </span>
+            <span id="encrypt-pinned-badge" class="pinned-badge hidden">&#9873; PINNED</span>
+          </div>
+
+          <div id="encrypt-map-right" class="map-container-right"></div>
+
+          <div id="encrypt-key-info" class="key-info-grid hidden">
+            <div class="ki-section">
+              <div class="ki-heading">KEY INFORMATION</div>
+              <div class="ki-row"><span class="ki-label">Place ID</span><span id="ki-place-id" class="ki-value">—</span></div>
+              <div class="ki-row"><span class="ki-label">Pinned At</span><span id="ki-pinned-at" class="ki-value">—</span></div>
+            </div>
+            <div class="ki-section">
+              <div class="ki-heading">SALT (GENERATED)</div>
+              <div id="ki-salt" class="ki-salt"></div>
+            </div>
+            <div class="ki-section">
+              <div class="ki-heading">KEY STRENGTH</div>
+              <div class="ki-strength-bar"><div class="ki-strength-fill"></div></div>
+              <div class="ki-strength-label">VERY STRONG</div>
+            </div>
+          </div>
+
+          <div id="encrypt-ready-msg" class="ready-msg hidden">
+            <span class="ready-icon">&#128274;</span>
+            <div>
+              <div class="ready-title">ENCRYPTION READY</div>
+              <div class="ready-desc">Click 'ENCRYPT FILE' to encrypt your file in-place using the location above as your key.</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- DECRYPT TAB -->
+      <section id="tab-decrypt" class="tab-content hidden">
+
+        <div class="panel-left">
+          <div class="step-block">
+            <div class="step-heading"><span class="step-num">1.</span> SELECT ENCRYPTED FILE</div>
+            <div id="decrypt-file-card" class="file-card">
+              <span class="file-card-icon">&#128196;</span>
+              <div class="file-card-info">
+                <div id="decrypt-file-name" class="file-card-name">No file selected</div>
+                <div id="decrypt-file-path" class="file-card-path"></div>
+                <button id="decrypt-select-btn" class="btn btn-outline file-card-btn">BROWSE FILE</button>
+              </div>
+            </div>
+            <div id="decrypt-header-status" class="status-pill hidden"></div>
+          </div>
+
+          <div class="step-block">
+            <div class="step-heading"><span class="step-num">2.</span> CHOOSE LOCATION <span class="step-tag">(YOUR KEY)</span></div>
+            <p class="step-desc">Search for the exact place used during encryption.</p>
+            <div id="decrypt-search-section" class="hidden">
+              <div id="decrypt-search-wrapper" class="geo-search-wrapper">
+                <div class="geo-search-row">
+                  <svg class="geo-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                  </svg>
+                  <input id="decrypt-search-input" class="geo-search-input" type="text" placeholder="Search for the exact place used to encrypt" autocomplete="off" spellcheck="false" />
+                  <button id="decrypt-search-clear" class="geo-search-clear hidden">&#10005;</button>
+                </div>
+                <ul id="decrypt-search-dropdown" class="geo-dropdown hidden"></ul>
+              </div>
+              <div id="decrypt-place-card" class="location-card hidden">
+                <span class="lc-pin">&#128205;</span>
+                <div class="lc-info">
+                  <div id="decrypt-lc-name" class="lc-name"></div>
+                  <div id="decrypt-lc-address" class="lc-address"></div>
+                  <div id="decrypt-lc-coords" class="lc-coords"></div>
+                  <div id="decrypt-lc-placeid" class="lc-placeid"></div>
+                </div>
+                <span class="lc-check">&#10003;</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-block">
+            <button id="decrypt-btn" class="btn btn-primary-action" disabled>
+              <span>&#128275;</span> DECRYPT FILE
+              <span class="btn-warn">Must use the exact same location</span>
+            </button>
+            <div id="decrypt-result" class="result-banner hidden"></div>
+          </div>
+        </div>
+
+        <div class="panel-right">
+          <div class="panel-right-header">
+            <span class="panel-right-title"><span class="target-icon">&#8982;</span> DECRYPTION KEY: LOCATION</span>
+            <span id="decrypt-pinned-badge" class="pinned-badge hidden">&#9873; PINNED</span>
+          </div>
+          <div id="decrypt-map-right" class="map-container-right"></div>
+        </div>
+
+      </section>
+
+      <!-- LOG TAB -->
+      <section id="tab-log" class="tab-content hidden log-tab">
+        <div class="log-header-row">
+          <div class="step-heading">ENCRYPTION LOG</div>
+          <button id="log-refresh-btn" class="btn btn-outline-sm">REFRESH</button>
+        </div>
+        <p class="step-desc">A record of files encrypted by GeoLock. Decryption keys are never stored here.</p>
+
+        <div id="log-empty" class="empty-state hidden">
+          <div class="empty-icon">&#128196;</div>
+          <div>No files encrypted yet.</div>
+        </div>
+
+        <div id="log-table-wrapper" class="hidden">
+          <table id="log-table">
+            <thead>
+              <tr><th>TIMESTAMP</th><th>FILE NAME</th><th>FILE PATH</th></tr>
+            </thead>
+            <tbody id="log-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Status bar -->
+    <div id="status-bar">
+      <span class="status-arrow">&#9658;</span>
+      <span id="status-bar-text">Ready. Select a file to begin encryption.</span>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="map.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>
